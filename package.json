@@ -1,0 +1,25 @@
+{
+  "name": "allterus-monorepo",
+  "version": "1.0.0",
+  "private": true,
+  "packageManager": "pnpm@10.15.0",
+  "engines": {
+    "node": ">=20.19.0"
+  },
+  "pnpm": {
+    "overrides": {
+      "postcss": "8.5.26",
+      "uuid": "11.1.1"
+    }
+  },
+  "scripts": {
+    "dev:api": "corepack pnpm --filter @allterus/api dev",
+    "dev:android": "corepack pnpm --filter @allterus/mobile android",
+    "build": "corepack pnpm --filter @allterus/api build",
+    "lint": "corepack pnpm -r lint",
+    "typecheck": "corepack pnpm -r typecheck",
+    "test": "corepack pnpm -r test",
+    "check": "corepack pnpm lint && corepack pnpm typecheck && corepack pnpm test",
+    "api:generate": "corepack pnpm --filter @allterus/api openapi && corepack pnpm --filter @allterus/mobile api:generate"
+  }
+}

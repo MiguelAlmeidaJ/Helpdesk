@@ -1,0 +1,2158 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Allterus API",
+    "version": "1.0.0",
+    "description": "Contrato auditado contra o PHP e o schema MariaDB reais. As mutações exigem banco de teste com as tabelas api_* antes de validação de runtime."
+  },
+  "servers": [
+    {
+      "url": "/"
+    }
+  ],
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT"
+      }
+    },
+    "parameters": {
+      "Id": {
+        "name": "id",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "AttachmentId": {
+        "name": "attachmentId",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "pattern": "^(document|image):[1-9][0-9]*$",
+          "example": "document:123"
+        }
+      },
+      "IdempotencyKey": {
+        "name": "Idempotency-Key",
+        "in": "header",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 128
+        }
+      }
+    },
+    "schemas": {
+      "Error": {
+        "type": "object",
+        "required": [
+          "error"
+        ],
+        "properties": {
+          "error": {
+            "type": "object",
+            "required": [
+              "code",
+              "message",
+              "details",
+              "requestId"
+            ],
+            "properties": {
+              "code": {
+                "type": "string"
+              },
+              "message": {
+                "type": "string"
+              },
+              "details": {
+                "type": "array",
+                "items": {}
+              },
+              "requestId": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      },
+      "VersionInput": {
+        "type": "object",
+        "required": [
+          "version"
+        ],
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      },
+      "Status": {
+        "type": "object",
+        "required": [
+          "code",
+          "key",
+          "label",
+          "mutable"
+        ],
+        "properties": {
+          "code": {
+            "type": "integer"
+          },
+          "key": {
+            "type": "string",
+            "enum": [
+              "scheduled",
+              "waiting",
+              "in_progress",
+              "on_hold",
+              "finalized",
+              "concluded",
+              "unknown"
+            ]
+          },
+          "label": {
+            "type": "string"
+          },
+          "mutable": {
+            "type": "boolean"
+          }
+        }
+      },
+      "AllowedAction": {
+        "type": "string",
+        "enum": [
+          "assume",
+          "direct",
+          "refuse",
+          "putOnHold",
+          "resume",
+          "conclude",
+          "finalize",
+          "interact",
+          "feedback",
+          "edit",
+          "attach",
+          "deleteAttachment"
+        ]
+      },
+      "Atendimento": {
+        "type": "object",
+        "required": [
+          "id",
+          "protocol",
+          "version",
+          "client",
+          "description",
+          "openedAt",
+          "status",
+          "sla"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "protocol": {
+            "type": "string"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "CRC32 derivado dos campos mutáveis legados."
+          },
+          "client": {
+            "$ref": "#/components/schemas/Lookup"
+          },
+          "requester": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Lookup"
+              }
+            ],
+            "nullable": true
+          },
+          "location": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Lookup"
+              }
+            ],
+            "nullable": true
+          },
+          "description": {
+            "type": "string",
+            "description": "HTML legado sanitizado."
+          },
+          "closingDescription": {
+            "type": "string",
+            "nullable": true
+          },
+          "openedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "closedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "type": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 7
+          },
+          "level": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 6
+          },
+          "priority": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 4,
+            "nullable": true
+          },
+          "serviceMode": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 4
+          },
+          "status": {
+            "$ref": "#/components/schemas/Status"
+          },
+          "allowedActions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AllowedAction"
+            }
+          },
+          "feedbackUrl": {
+            "type": "string",
+            "format": "uri",
+            "nullable": true
+          },
+          "sla": {
+            "type": "object",
+            "properties": {
+              "dueAt": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "remainingSeconds": {
+                "type": "integer"
+              },
+              "state": {
+                "type": "string",
+                "enum": [
+                  "not_applicable",
+                  "ok",
+                  "warning",
+                  "overdue",
+                  "done"
+                ]
+              },
+              "paused": {
+                "type": "boolean",
+                "enum": [
+                  false
+                ]
+              },
+              "alertLevel": {
+                "type": "string",
+                "enum": [
+                  "normal",
+                  "attention",
+                  "alert",
+                  "critical"
+                ]
+              }
+            }
+          }
+        }
+      },
+      "Lookup": {
+        "type": "object",
+        "required": [
+          "id",
+          "name"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          }
+        }
+      },
+      "CreateAtendimento": {
+        "type": "object",
+        "required": [
+          "clientId",
+          "requesterId",
+          "locationId",
+          "type",
+          "categoryId",
+          "subcategoryId",
+          "itemId",
+          "level",
+          "priority",
+          "serviceMode",
+          "description"
+        ],
+        "properties": {
+          "clientId": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "requesterId": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "locationId": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "type": {
+            "type": "integer",
+            "enum": [
+              2,
+              3,
+              4,
+              6
+            ]
+          },
+          "categoryId": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "subcategoryId": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "itemId": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "level": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 6
+          },
+          "priority": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 4
+          },
+          "serviceMode": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 4
+          },
+          "description": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 20000
+          },
+          "technicianId": {
+            "type": "integer",
+            "minimum": 1,
+            "nullable": true
+          },
+          "openedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "scheduledFor": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "recurrent": {
+            "type": "boolean",
+            "default": false
+          },
+          "recurrenceData": {
+            "type": "object",
+            "required": [
+              "name",
+              "nextAt",
+              "intervalCode",
+              "mode"
+            ],
+            "properties": {
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 180
+              },
+              "nextAt": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "intervalCode": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 8
+              },
+              "mode": {
+                "type": "string",
+                "enum": [
+                  "fixed",
+                  "continuous"
+                ],
+                "default": "fixed"
+              },
+              "times": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 31
+              },
+              "week": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 5,
+                "nullable": true
+              }
+            }
+          }
+        }
+      },
+      "PatchAtendimento": {
+        "type": "object",
+        "required": [
+          "version"
+        ],
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "requesterId": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "type": {
+            "type": "integer",
+            "enum": [
+              2,
+              3,
+              4,
+              6
+            ]
+          },
+          "categoryId": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "subcategoryId": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "itemId": {
+            "type": "integer",
+            "minimum": 1,
+            "nullable": true
+          },
+          "level": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 6
+          },
+          "priority": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 4
+          },
+          "serviceMode": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 4
+          },
+          "description": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 20000
+          }
+        },
+        "minProperties": 2
+      },
+      "RankingItem": {
+        "type": "object",
+        "required": [
+          "name",
+          "score"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "score": {
+            "type": "integer"
+          },
+          "attendances": {
+            "type": "integer"
+          },
+          "tasks": {
+            "type": "integer"
+          }
+        }
+      },
+      "DirectionInput": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/VersionInput"
+          },
+          {
+            "type": "object",
+            "required": [
+              "technicianId"
+            ],
+            "properties": {
+              "technicianId": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "reason": {
+                "type": "string",
+                "minLength": 3,
+                "maxLength": 2000
+              }
+            }
+          }
+        ]
+      },
+      "ReasonInput": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/VersionInput"
+          },
+          {
+            "type": "object",
+            "required": [
+              "reason"
+            ],
+            "properties": {
+              "reason": {
+                "type": "string",
+                "minLength": 3,
+                "maxLength": 2000
+              }
+            }
+          }
+        ]
+      },
+      "HoldInput": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/ReasonInput"
+          },
+          {
+            "type": "object",
+            "required": [
+              "cause",
+              "resumeAt"
+            ],
+            "properties": {
+              "cause": {
+                "type": "string",
+                "enum": [
+                  "Terceiro",
+                  "Nivel3",
+                  "Cliente",
+                  "Aguardando compra",
+                  "Orçamento",
+                  "Melhoria"
+                ]
+              },
+              "resumeAt": {
+                "type": "string",
+                "format": "date-time"
+              }
+            }
+          }
+        ]
+      },
+      "CloseInput": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/VersionInput"
+          },
+          {
+            "type": "object",
+            "required": [
+              "description"
+            ],
+            "properties": {
+              "description": {
+                "type": "string",
+                "minLength": 3,
+                "maxLength": 20000
+              }
+            }
+          }
+        ]
+      }
+    },
+    "responses": {
+      "Unauthorized": {
+        "description": "Sessão inválida ou expirada.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "Forbidden": {
+        "description": "Permissão ou escopo insuficiente.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      }
+    },
+    "x-stateOperation": {
+      "summary": "Executar transição validada da máquina de estados",
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/Id"
+        },
+        {
+          "$ref": "#/components/parameters/IdempotencyKey"
+        }
+      ],
+      "requestBody": {
+        "required": true,
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/VersionInput"
+            }
+          }
+        }
+      },
+      "responses": {
+        "200": {
+          "description": "Transição aplicada"
+        },
+        "403": {
+          "$ref": "#/components/responses/Forbidden"
+        },
+        "409": {
+          "description": "Status ou versão incompatível"
+        }
+      }
+    },
+    "x-lookupOperation": {
+      "summary": "Lookup ativo e escopado",
+      "parameters": [
+        {
+          "name": "q",
+          "in": "query",
+          "schema": {
+            "type": "string",
+            "maxLength": 120
+          }
+        },
+        {
+          "name": "limit",
+          "in": "query",
+          "schema": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100,
+            "default": 50
+          }
+        }
+      ],
+      "responses": {
+        "200": {
+          "description": "Opções",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "data": {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/components/schemas/Lookup"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "security": [
+    {
+      "bearerAuth": []
+    }
+  ],
+  "paths": {
+    "/health": {
+      "get": {
+        "security": [],
+        "summary": "Liveness sem consulta ao banco",
+        "responses": {
+          "200": {
+            "description": "Ativo"
+          }
+        }
+      }
+    },
+    "/ready": {
+      "get": {
+        "security": [],
+        "summary": "Readiness com SELECT 1",
+        "responses": {
+          "200": {
+            "description": "Banco acessível"
+          },
+          "503": {
+            "description": "Banco indisponível"
+          }
+        }
+      }
+    },
+    "/api/v1/app/version": {
+      "get": {
+        "security": [],
+        "summary": "Verificar versÃ£o mÃ­nima do aplicativo",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "platform",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "android",
+                "ios"
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "version",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d+\\.\\d+\\.\\d+$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "PolÃ­tica de versÃ£o para a plataforma",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "currentVersion",
+                    "minimumVersion",
+                    "updateRequired",
+                    "storeUrl"
+                  ],
+                  "properties": {
+                    "currentVersion": {
+                      "type": "string"
+                    },
+                    "minimumVersion": {
+                      "type": "string"
+                    },
+                    "updateRequired": {
+                      "type": "boolean"
+                    },
+                    "storeUrl": {
+                      "nullable": true,
+                      "type": "string",
+                      "format": "uri"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/login": {
+      "post": {
+        "security": [],
+        "summary": "Autenticar por login ou e-mail",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "identifier",
+                  "password"
+                ],
+                "properties": {
+                  "identifier": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 254
+                  },
+                  "password": {
+                    "type": "string",
+                    "format": "password",
+                    "minLength": 1,
+                    "maxLength": 4096
+                  },
+                  "deviceName": {
+                    "type": "string",
+                    "maxLength": 160
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Access e refresh tokens"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          }
+        }
+      }
+    },
+    "/api/v1/auth/refresh": {
+      "post": {
+        "security": [],
+        "summary": "Rotacionar refresh token",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "refreshToken"
+                ],
+                "properties": {
+                  "refreshToken": {
+                    "type": "string",
+                    "minLength": 20,
+                    "maxLength": 1000
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Tokens rotacionados"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          }
+        }
+      }
+    },
+    "/api/v1/auth/logout": {
+      "post": {
+        "summary": "Revogar sessão atual",
+        "responses": {
+          "204": {
+            "description": "Revogada"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          }
+        }
+      }
+    },
+    "/api/v1/auth/logout-all": {
+      "post": {
+        "summary": "Revogar todas as sessões do usuário",
+        "responses": {
+          "204": {
+            "description": "Revogadas"
+          }
+        }
+      }
+    },
+    "/api/v1/auth/me": {
+      "get": {
+        "summary": "Contexto, clientes e permissões atuais",
+        "responses": {
+          "200": {
+            "description": "Contexto autenticado"
+          }
+        }
+      }
+    },
+    "/api/v1/access/permissions": {
+      "get": {
+        "tags": [
+          "Acesso"
+        ],
+        "summary": "Listar catálogo de permissões V2",
+        "responses": {
+          "200": {
+            "description": "Catálogo agrupável por módulo"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          }
+        }
+      }
+    },
+    "/api/v1/access/roles": {
+      "get": {
+        "tags": [
+          "Acesso"
+        ],
+        "summary": "Listar papéis e suas permissões",
+        "responses": {
+          "200": {
+            "description": "Papéis V2"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Acesso"
+        ],
+        "summary": "Criar papel",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "name",
+                  "permissions"
+                ],
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "description": {
+                    "type": "string"
+                  },
+                  "permissions": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Papel criado"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          }
+        }
+      }
+    },
+    "/api/v1/access/roles/{id}": {
+      "patch": {
+        "tags": [
+          "Acesso"
+        ],
+        "summary": "Atualizar papel e substituir suas permissões",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Id"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Papel atualizado"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "409": {
+            "description": "Último administrador protegido"
+          }
+        }
+      }
+    },
+    "/api/v1/access/users": {
+      "get": {
+        "tags": [
+          "Acesso"
+        ],
+        "summary": "Listar usuários materializados no Auth V2",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "maxLength": 160
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Usuários e papéis"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          }
+        }
+      }
+    },
+    "/api/v1/access/users/{id}": {
+      "get": {
+        "tags": [
+          "Acesso"
+        ],
+        "summary": "Exibir papéis, overrides, permissões efetivas e origens",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Id"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Detalhe de autorização do usuário"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          }
+        }
+      }
+    },
+    "/api/v1/access/users/{id}/roles": {
+      "put": {
+        "tags": [
+          "Acesso"
+        ],
+        "summary": "Substituir papéis do usuário",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Id"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Papéis substituídos"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "409": {
+            "description": "Último administrador protegido"
+          }
+        }
+      }
+    },
+    "/api/v1/access/users/{id}/permissions": {
+      "put": {
+        "tags": [
+          "Acesso"
+        ],
+        "summary": "Substituir overrides ALLOW/DENY do usuário",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Id"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Overrides substituídos"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "409": {
+            "description": "Último administrador protegido"
+          }
+        }
+      }
+    },
+    "/api/v1/access/audit": {
+      "get": {
+        "tags": [
+          "Acesso"
+        ],
+        "summary": "Listar auditoria imutável de autorização",
+        "parameters": [
+          {
+            "name": "cursor",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 50
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Página de eventos de auditoria"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          }
+        }
+      }
+    },
+    "/api/v1/dashboard": {
+      "get": {
+        "summary": "Os quatro rankings mensais e os quatro trimestrais do web",
+        "parameters": [
+          {
+            "name": "startDate",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "endDate",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "quick",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "today",
+                "week",
+                "month",
+                "quarter"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Rankings TI, DevOps, marketing e QA"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          }
+        }
+      }
+    },
+    "/api/v1/atendimentos/metadados": {
+      "get": {
+        "summary": "Enums reais e configuração de SLA",
+        "responses": {
+          "200": {
+            "description": "Metadados"
+          }
+        }
+      }
+    },
+    "/api/v1/atendimentos": {
+      "get": {
+        "summary": "Listar atendimentos dentro do escopo",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "maxLength": 200
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 5
+            }
+          },
+          {
+            "name": "clientId",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "name": "requesterId",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "name": "technicianId",
+            "in": "query",
+            "schema": {
+              "oneOf": [
+                {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                {
+                  "type": "string",
+                  "enum": [
+                    "me",
+                    "unassigned"
+                  ]
+                }
+              ]
+            }
+          },
+          {
+            "name": "type",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 7
+            }
+          },
+          {
+            "name": "openedFrom",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "openedTo",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 50
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "id",
+                "client",
+                "openedAt",
+                "level",
+                "priority",
+                "serviceMode",
+                "technician",
+                "status",
+                "sla"
+              ],
+              "default": "sla"
+            }
+          },
+          {
+            "name": "direction",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "asc",
+                "desc"
+              ],
+              "default": "asc"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Página",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Atendimento"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Abrir ou agendar atendimento",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateAtendimento"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Criado"
+          },
+          "409": {
+            "description": "Idempotência ou concorrência"
+          },
+          "422": {
+            "description": "Relacionamento inválido"
+          }
+        }
+      }
+    },
+    "/api/v1/atendimentos/resumo": {
+      "get": {
+        "summary": "Contadores dos cards da listagem web dentro do escopo",
+        "responses": {
+          "200": {
+            "description": "Aguardando, execução, espera, concluídos, finalizados, agendados, abertos e cartão Todos legado"
+          }
+        }
+      }
+    },
+    "/api/v1/atendimentos/{id}": {
+      "get": {
+        "summary": "Detalhe e ações permitidas",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Id"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Detalhe",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Atendimento"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Inexistente ou fora do escopo"
+          }
+        }
+      },
+      "patch": {
+        "summary": "Editar campos permitidos",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Id"
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PatchAtendimento"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Editado"
+          },
+          "409": {
+            "description": "Conflito de versão"
+          },
+          "422": {
+            "description": "Relacionamento inválido"
+          }
+        }
+      }
+    },
+    "/api/v1/atendimentos/{id}/assumir": {
+      "post": {
+        "$ref": "#/components/x-stateOperation"
+      }
+    },
+    "/api/v1/atendimentos/{id}/direcionar": {
+      "post": {
+        "summary": "Direcionar para técnico elegível",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Id"
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DirectionInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Direcionado"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "409": {
+            "description": "Status ou versão incompatível"
+          }
+        }
+      }
+    },
+    "/api/v1/atendimentos/{id}/recusar": {
+      "post": {
+        "summary": "Recusar e devolver à fila",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Id"
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReasonInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Recusado"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "409": {
+            "description": "Status ou versão incompatível"
+          }
+        }
+      }
+    },
+    "/api/v1/atendimentos/{id}/esperas": {
+      "post": {
+        "summary": "Colocar em espera",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Id"
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HoldInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Em espera"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "409": {
+            "description": "Status ou versão incompatível"
+          }
+        }
+      }
+    },
+    "/api/v1/atendimentos/{id}/retomar": {
+      "post": {
+        "$ref": "#/components/x-stateOperation"
+      }
+    },
+    "/api/v1/atendimentos/{id}/concluir": {
+      "post": {
+        "summary": "Marcar como concluído",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Id"
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CloseInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Concluído"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "409": {
+            "description": "Status ou versão incompatível"
+          }
+        }
+      }
+    },
+    "/api/v1/atendimentos/{id}/finalizar": {
+      "post": {
+        "summary": "Finalizar atendimento",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Id"
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CloseInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Finalizado"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "409": {
+            "description": "Status ou versão incompatível"
+          }
+        }
+      }
+    },
+    "/api/v1/atendimentos/{id}/interacoes": {
+      "post": {
+        "summary": "Criar interação sanitizada",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Id"
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "text"
+                ],
+                "properties": {
+                  "text": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 20000
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Interação criada"
+          }
+        }
+      }
+    },
+    "/api/v1/atendimentos/{id}/historico": {
+      "get": {
+        "summary": "Histórico sanitizado por cursor",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Id"
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 25
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Histórico"
+          }
+        }
+      }
+    },
+    "/api/v1/atendimentos/{id}/anexos": {
+      "get": {
+        "summary": "Listar documentos em disco e imagens BLOB",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Id"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Anexos"
+          }
+        }
+      },
+      "post": {
+        "summary": "Enviar arquivo validado e compatível com documentos",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Id"
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "file"
+                ],
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "format": "binary"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Anexo criado"
+          },
+          "413": {
+            "description": "Limite excedido"
+          },
+          "415": {
+            "description": "MIME ou extensão não permitidos"
+          }
+        }
+      }
+    },
+    "/api/v1/atendimentos/{id}/anexos/{attachmentId}/download": {
+      "get": {
+        "summary": "Download autenticado",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Id"
+          },
+          {
+            "$ref": "#/components/parameters/AttachmentId"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Conteúdo binário"
+          },
+          "404": {
+            "description": "Não encontrado"
+          }
+        }
+      }
+    },
+    "/api/v1/atendimentos/{id}/anexos/{attachmentId}": {
+      "delete": {
+        "summary": "Excluir anexo",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Id"
+          },
+          {
+            "$ref": "#/components/parameters/AttachmentId"
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Excluído"
+          }
+        }
+      }
+    },
+    "/api/v1/clientes": {
+      "get": {
+        "$ref": "#/components/x-lookupOperation"
+      }
+    },
+    "/api/v1/clientes/{id}/solicitantes": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/Id"
+        }
+      ],
+      "get": {
+        "$ref": "#/components/x-lookupOperation"
+      }
+    },
+    "/api/v1/clientes/{id}/locais": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/Id"
+        }
+      ],
+      "get": {
+        "$ref": "#/components/x-lookupOperation"
+      }
+    },
+    "/api/v1/tecnicos": {
+      "get": {
+        "$ref": "#/components/x-lookupOperation"
+      }
+    },
+    "/api/v1/categorias": {
+      "get": {
+        "$ref": "#/components/x-lookupOperation"
+      }
+    },
+    "/api/v1/categorias/{id}/subcategorias": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/Id"
+        }
+      ],
+      "get": {
+        "$ref": "#/components/x-lookupOperation"
+      }
+    },
+    "/api/v1/subcategorias/{id}/itens": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/Id"
+        }
+      ],
+      "get": {
+        "$ref": "#/components/x-lookupOperation"
+      }
+    },
+    "/api/v1/rd": {
+      "get": {
+        "summary": "Listar as despesas RD do usuário autenticado",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Despesas paginadas"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          }
+        }
+      },
+      "post": {
+        "summary": "Cadastrar uma despesa RD própria",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "amount",
+                  "categoryId",
+                  "clientId",
+                  "pixTypeId",
+                  "pix"
+                ],
+                "properties": {
+                  "amount": {
+                    "type": "number",
+                    "exclusiveMinimum": true,
+                    "minimum": 0
+                  },
+                  "categoryId": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "clientId": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "pixTypeId": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "pix": {
+                    "type": "string",
+                    "maxLength": 255
+                  },
+                  "remarks": {
+                    "type": "string",
+                    "maxLength": 5000
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Despesa cadastrada"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          }
+        }
+      }
+    },
+    "/api/v1/rd/metadata": {
+      "get": {
+        "summary": "Categorias RD, tipos PIX e padrões do usuário",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Metadados de cadastro"
+          }
+        }
+      }
+    },
+    "/api/v1/rd/clientes": {
+      "get": {
+        "summary": "Buscar clientes ativos para RD",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Clientes paginados"
+          }
+        }
+      }
+    },
+    "/api/v1/rd/resumo": {
+      "get": {
+        "summary": "Totais de RD por status",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Totais do usuário"
+          }
+        }
+      }
+    },
+    "/api/v1/rd/{id}": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/Id"
+        }
+      ],
+      "get": {
+        "summary": "Consultar uma despesa RD própria",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Despesa"
+          },
+          "404": {
+            "description": "Inexistente ou de outro usuário"
+          }
+        }
+      },
+      "patch": {
+        "summary": "Editar despesa própria aguardando aprovação",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Despesa editada"
+          },
+          "409": {
+            "description": "Despesa bloqueada"
+          }
+        }
+      },
+      "delete": {
+        "summary": "Excluir despesa própria aguardando aprovação",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Despesa excluída"
+          },
+          "409": {
+            "description": "Despesa bloqueada"
+          }
+        }
+      }
+    },
+    "/api/v1/rd/{id}/anexos": {
+      "post": {
+        "summary": "Anexar comprovante PDF a uma despesa própria",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Id"
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "file"
+                ],
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "format": "binary"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Comprovante anexado"
+          },
+          "415": {
+            "description": "Somente PDF"
+          }
+        }
+      }
+    },
+    "/api/v1/rd/{id}/anexos/{attachmentIndex}/download": {
+      "get": {
+        "summary": "Baixar comprovante RD autenticado",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Id"
+          },
+          {
+            "name": "attachmentIndex",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "PDF"
+          },
+          "404": {
+            "description": "Não encontrado"
+          }
+        }
+      }
+    },
+    "/api/v1/rd/{id}/anexos/{attachmentIndex}": {
+      "delete": {
+        "summary": "Excluir comprovante de despesa própria aguardando aprovação",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Id"
+          },
+          {
+            "name": "attachmentIndex",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Comprovante excluído"
+          },
+          "409": {
+            "description": "Despesa bloqueada"
+          }
+        }
+      }
+    }
+  }
+}

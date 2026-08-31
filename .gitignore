@@ -1,0 +1,11 @@
+node_modules/
+.pnpm-store/
+dist/
+.expo/
+logs/
+*.log
+apps/mobile/.store-capture-web/
+apps/mobile/store-assets/play-listing/raw/
+.env
+.env.local
+.env.*.local

@@ -1,0 +1,5 @@
+packages:
+  - "apps/*"
+  - "packages/*"
+
+# Expo SDK 54 suporta o layout isolado padrão do pnpm.
